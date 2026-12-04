@@ -1531,8 +1531,6 @@ async function prepareChatSecurity(chatId) {
   return context.enabled ? context : null;
 }
 
-const CONTACT_NOT_READY = 'O seu contacto ainda não preparou as mensagens seguras neste dispositivo. Os áudios e anexos ficam disponíveis assim que ele abrir a aplicação.';
-
 async function requestChatE2eeActivation() {
   if (!state.activeChatId) return;
   showError($('#chat-e2ee-error'), '');
@@ -1607,6 +1605,12 @@ async function revokeE2eeDevice(deviceId, button) {
   }
 }
 
+function normalizePlainChatMessage(message) {
+  if (message.encrypted || message.attachment_metadata == null) return message;
+  if (!message.attachment_metadata.length) return message;
+  return { ...message, decrypted: { text: message.body || '', attachments: message.attachment_metadata } };
+}
+
 async function decryptChatMessage(message, context) {
   if (!message.encrypted || message.deleted) return message;
   const envelopes = message.encrypted_payload?.envelopes || {};
@@ -1676,19 +1680,23 @@ function validateAttachment(file) {
   return mimeType;
 }
 
-async function uploadEncryptedAttachment(chatId, file) {
+async function uploadAttachment(chatId, file, encryptedMode) {
   const mimeType = validateAttachment(file);
   const uploadId = crypto.randomUUID();
-  const encrypted = await E2EE.encryptAttachment({ bytes: await file.arrayBuffer(), uploadId });
+  const bytes = await file.arrayBuffer();
+  const encrypted = encryptedMode
+    ? await E2EE.encryptAttachment({ bytes, uploadId })
+    : null;
   const response = await fetch(`${API_BASE}/chats/${encodeURIComponent(chatId)}/attachments/${uploadId}`, {
     method: 'PUT',
     credentials: 'include',
     headers: {
       'Content-Type': 'application/octet-stream',
       'x-csrf-token': state.csrf,
+      'x-attachment-encrypted': encryptedMode ? 'true' : 'false',
       'x-attachment-playback': 'replayable',
     },
-    body: encrypted.ciphertext,
+    body: encryptedMode ? encrypted.ciphertext : bytes,
   });
   if (!response.ok) {
     let payload = {};
@@ -1699,15 +1707,14 @@ async function uploadEncryptedAttachment(chatId, file) {
   return {
     id: result.id,
     upload_id: uploadId,
-    key: encrypted.key,
-    iv: encrypted.iv,
+    ...(encryptedMode ? { key: encrypted.key, iv: encrypted.iv, encrypted: true } : { encrypted: false }),
     name: file.name,
     type: mimeType,
     size: file.size,
   };
 }
 
-async function fetchDecryptedAttachment(metadata, chatId = state.activeChatId) {
+async function fetchAttachment(metadata, chatId = state.activeChatId) {
   const response = await fetch(
     `${API_BASE}/chats/${encodeURIComponent(chatId)}/attachments/${encodeURIComponent(metadata.id)}`,
     { credentials: 'include', cache: 'no-store' },
@@ -1717,19 +1724,26 @@ async function fetchDecryptedAttachment(metadata, chatId = state.activeChatId) {
     try { payload = await response.json(); } catch { /* response may not be JSON */ }
     throw new Error(payload.error || `Não foi possível descarregar o anexo (${response.status}).`);
   }
+  const bytes = await response.arrayBuffer();
+  if (metadata.encrypted === false) {
+    return bytes;
+  }
+  if (!metadata.key || !metadata.iv) {
+    throw new Error('O anexo cifrado não possui chave ou vetor de inicialização. Não foi possível decifrá-lo.');
+  }
   return E2EE.decryptAttachment({
-    ciphertext: await response.arrayBuffer(),
+    ciphertext: bytes,
     uploadId: metadata.upload_id,
     key: metadata.key,
     iv: metadata.iv,
   });
 }
 
-async function downloadEncryptedAttachment(message, metadata, button) {
+async function downloadAttachment(message, metadata, button) {
   if (!metadata || !state.activeChatId) return;
   button.disabled = true;
   try {
-    const plaintext = await fetchDecryptedAttachment(metadata);
+    const plaintext = await fetchAttachment(metadata);
     const nativeBridge = window.RedeSecretaAndroid;
     if (nativeBridge && typeof nativeBridge.beginAttachmentTransfer === 'function') {
       const bytes = plaintext instanceof Uint8Array ? plaintext : new Uint8Array(plaintext);
@@ -1821,17 +1835,6 @@ async function startChatAudioRecording() {
   if (state.audioRecorder || state.recordedAudio) return;
   const chat = currentChat();
   if (!chat) return;
-  try {
-    if (!chat.e2ee_enabled || state.activeChatKeys?.chatId !== chat.id) {
-      if (!await prepareChatSecurity(chat.id)) {
-        showError($('#chat-error'), CONTACT_NOT_READY);
-        return;
-      }
-    }
-  } catch (error) {
-    showError($('#chat-error'), error.message);
-    return;
-  }
   if (!window.isSecureContext && !['localhost', '127.0.0.1'].includes(location.hostname)) {
     showError($('#chat-error'), 'A gravação de áudio exige uma ligação HTTPS segura. Abra a aplicação por https://.');
     return;
@@ -2034,7 +2037,7 @@ const CHAT_IMAGE_TYPES = /^image\/(jpeg|png|gif|webp)$/;
 // Os anexos de leitura única de versões antigas continuam a pedir clique, para não os consumir sem querer.
 async function autoLoadChatMedia() {
   const chatId = state.activeChatId;
-  if (!chatId || state.activeChatKeys?.chatId !== chatId) return;
+  if (!chatId) return;
   const jobs = [];
   for (const message of state.chatMessages.slice().reverse()) {
     if (message.deleted || !message.decrypted || String(message.id).startsWith('local-')) continue;
@@ -2054,7 +2057,7 @@ async function autoLoadChatMedia() {
   if (!jobs.length) return;
   await Promise.all(jobs.map(async ({ message, attachment, key, isImage }) => {
     try {
-      const plaintext = await fetchDecryptedAttachment(attachment, chatId);
+      const plaintext = await fetchAttachment(attachment, chatId);
       if (!plaintext.byteLength || plaintext.byteLength !== Number(attachment.size)) return;
       if (chatId !== state.activeChatId) return;
       state.chatAudioUrls.set(key, URL.createObjectURL(new Blob([plaintext], { type: attachment.type })));
@@ -2072,7 +2075,7 @@ async function loadChatAudio(button) {
   button.disabled = true;
   try {
     if (!PLAYABLE_AUDIO_TYPES.has(metadata.type)) throw new Error('Formato de áudio não suportado.');
-    const plaintext = await fetchDecryptedAttachment(metadata);
+    const plaintext = await fetchAttachment(metadata);
     if (!plaintext.byteLength || plaintext.byteLength > AUDIO_MAX_BYTES || plaintext.byteLength !== Number(metadata.size)) {
       throw new Error('O áudio recebido está inválido ou corrompido.');
     }
@@ -2146,6 +2149,9 @@ function renderChatMessages() {
       const mine = message.author.id === state.user.id;
       const body = message.decrypt_error || (message.encrypted && !message.decrypted ? 'Esta mensagem está protegida neste dispositivo.' : message.body || '');
       const attachments = (message.decrypted?.attachments || []).map((attachment, attachmentIndex) => {
+        const warning = attachment.encrypted === false
+          ? '<span class="chat-attachment-security" role="note">Este anexo não tem cifra ponta-a-ponta.</span>'
+          : '';
         const audioKey = `${message.client_id}:${attachmentIndex}`;
         if (attachment.type?.startsWith('audio/')) {
           const audioUrl = state.chatAudioUrls.get(audioKey);
@@ -2154,15 +2160,16 @@ function renderChatMessages() {
           const caption = expiry.caption ? `<small class="chat-audio-expiry">${escapeHtml(expiry.caption)}</small>` : '';
           return `<div class="chat-audio-message" data-audio-container="${escapeHtml(audioKey)}">${audioUrl
             ? `<audio controls playsinline preload="metadata" data-audio-player="${escapeHtml(audioKey)}" src="${escapeHtml(audioUrl)}" aria-label="Mensagem de áudio"></audio>`
-            : `<button class="chat-attachment-download" type="button" data-audio-load="${escapeHtml(audioKey)}" data-attachment-message="${escapeHtml(message.id)}" data-attachment-index="${attachmentIndex}">Carregar áudio · ${Math.ceil(Number(attachment.size || 0) / 1024)} KB</button>`}${caption}</div>`;
+            : `<button class="chat-attachment-download" type="button" data-audio-load="${escapeHtml(audioKey)}" data-attachment-message="${escapeHtml(message.id)}" data-attachment-index="${attachmentIndex}">Carregar áudio · ${Math.ceil(Number(attachment.size || 0) / 1024)} KB</button>`}${caption}${warning}</div>`;
         }
         const imageUrl = CHAT_IMAGE_TYPES.test(attachment.type || '') ? state.chatAudioUrls.get(audioKey) : '';
         if (imageUrl) {
-          return `<img class="chat-image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(attachment.name || 'Imagem')}" loading="lazy">`;
+          return `<div><img class="chat-image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(attachment.name || 'Imagem')}" loading="lazy">${warning}</div>`;
         }
-        return mine
+        const item = mine
           ? `<span class="chat-attachment-download">Enviado ${escapeHtml(attachment.name || 'anexo')} · ${Math.ceil(Number(attachment.size || 0) / 1024)} KB</span>`
           : `<button class="chat-attachment-download" type="button" ${attachment.downloaded ? 'disabled' : ''} data-attachment-message="${escapeHtml(message.id)}" data-attachment-index="${attachmentIndex}">${attachment.downloaded ? 'Descarregado' : 'Descarregar'} ${escapeHtml(attachment.name || 'anexo')} · ${Math.ceil(Number(attachment.size || 0) / 1024)} KB</button>`;
+      return `${item}${warning}`;
       }).join('');
       const reply = message.reply_to && !/removid[oa]/i.test(message.reply_to.snippet || '')
         ? `<div class="chat-reply-quote"><strong>${escapeHtml(message.reply_to.author)}</strong>${message.reply_to.snippet ? `<span>${escapeHtml(message.reply_to.snippet)}</span>` : ''}</div>`
@@ -2281,6 +2288,7 @@ async function loadChatMessages(chatId) {
     const result = await fetchJson(`${API_BASE}/chats/${encodeURIComponent(chatId)}/messages?limit=50`);
     if (chatId !== state.activeChatId) return;
     state.chatMessages = result.messages || [];
+    state.chatMessages = state.chatMessages.map(normalizePlainChatMessage);
     if (state.chatMessages.some((message) => message.encrypted)) {
       try {
         await ensureE2eeReady().catch(() => {});
@@ -2412,17 +2420,21 @@ async function submitChatMessage(event) {
   let attachmentMetadata = [];
   let attachmentIds = [];
   try {
-    if (!chat?.e2ee_enabled) {
-      await prepareChatSecurity(chatId).catch((error) => { if (files.length) throw error; return null; });
-    }
+    if (files.length > 5) throw new Error('Pode enviar no máximo 5 anexos por mensagem.');
+    files.forEach(validateAttachment);
+    let encryptedMode = false;
+    let context = null;
     if (chat?.e2ee_enabled) {
-      if (files.length > 5) throw new Error('Pode enviar no máximo 5 anexos por mensagem.');
-      files.forEach(validateAttachment);
-      // lista de dispositivos sempre atual: o contacto pode ter ligado um novo dispositivo entretanto
-      const context = await loadChatCryptoContext(chatId);
-      if (!context.enabled) throw new Error(CONTACT_NOT_READY);
-      attachmentMetadata = await Promise.all(files.map((file) => uploadEncryptedAttachment(chatId, file)));
-      attachmentIds = attachmentMetadata.map((attachment) => attachment.id);
+      try {
+        context = await loadChatCryptoContext(chatId);
+        encryptedMode = Boolean(context?.enabled);
+      } catch {
+        encryptedMode = false;
+      }
+    }
+    attachmentMetadata = await Promise.all(files.map((file) => uploadAttachment(chatId, file, encryptedMode)));
+    attachmentIds = attachmentMetadata.map((attachment) => attachment.id);
+    if (encryptedMode && context) {
       const deviceSigningPrivateKey = await E2EE.importIdentityPrivateKey(context.localDevice.signingPrivatePkcs8);
       encryptedPayload = await E2EE.encryptMessage({
         chatId,
@@ -2433,8 +2445,6 @@ async function submitChatMessage(event) {
         plaintext: { text: body, attachments: attachmentMetadata },
         recipients: context.recipients,
       });
-    } else if (files.length) {
-      throw new Error(CONTACT_NOT_READY);
     }
   } catch (error) {
     showError($('#chat-error'), error.message);
@@ -2451,7 +2461,7 @@ async function submitChatMessage(event) {
     encrypted: Boolean(encryptedPayload),
     encrypted_payload: encryptedPayload,
     attachment_ids: attachmentIds,
-    decrypted: encryptedPayload ? { text: body, attachments: attachmentMetadata } : null,
+    decrypted: attachmentMetadata.length ? { text: body, attachments: attachmentMetadata } : null,
     deleted: false,
     created_at: new Date().toISOString(),
     edited_at: null,
@@ -2479,11 +2489,13 @@ async function submitChatMessage(event) {
       method: 'POST',
       body: JSON.stringify(encryptedPayload
         ? { client_id: clientId, encrypted_payload: encryptedPayload, attachment_ids: attachmentIds, ...(reply ? { reply_to: reply.id } : {}) }
-        : { client_id: clientId, body, ...(reply ? { reply_to: reply.id } : {}) }),
+        : { client_id: clientId, body: body || undefined, attachment_ids: attachmentIds,
+          attachment_metadata: attachmentMetadata.map(({ id, name, type, size }) => ({ id, name, type, size, encrypted: false })),
+          ...(reply ? { reply_to: reply.id } : {}) }),
     });
     reconcileChatMessage(encryptedPayload
       ? await decryptChatMessage(message, state.activeChatKeys)
-      : message);
+      : normalizePlainChatMessage(message));
     playTone('sent');
     await loadChatMessages(state.activeChatId);
     await loadChats();
@@ -2521,11 +2533,15 @@ async function retryChatMessage(clientId) {
       method: 'POST',
       body: JSON.stringify(pending.encrypted_payload
         ? { client_id: clientId, encrypted_payload: pending.encrypted_payload, attachment_ids: pending.attachment_ids || [], ...(pending.reply_to ? { reply_to: pending.reply_to.id } : {}) }
-        : { client_id: clientId, body: pending.body, ...(pending.reply_to ? { reply_to: pending.reply_to.id } : {}) }),
+        : { client_id: clientId, body: pending.body || undefined,
+        attachment_ids: pending.attachment_ids || [],
+        attachment_metadata: (pending.decrypted?.attachments || []).filter((item) => item.encrypted === false)
+          .map(({ id, name, type, size }) => ({ id, name, type, size, encrypted: false })),
+        ...(pending.reply_to ? { reply_to: pending.reply_to.id } : {}) }),
     });
     reconcileChatMessage(pending.encrypted_payload
       ? await decryptChatMessage(message, state.activeChatKeys)
-      : message);
+      : normalizePlainChatMessage(message));
     playTone('sent');
     await loadChats();
   } catch (error) {
@@ -3917,7 +3933,7 @@ function bindEvents() {
     if (attachmentButton) {
       const message = state.chatMessages.find((item) => item.id === attachmentButton.dataset.attachmentMessage);
       const metadata = message?.decrypted?.attachments?.[Number(attachmentButton.dataset.attachmentIndex)];
-      return downloadEncryptedAttachment(message, metadata, attachmentButton);
+      return downloadAttachment(message, metadata, attachmentButton);
     }
     const retry = event.target.closest('[data-chat-retry]');
     if (retry) return retryChatMessage(retry.dataset.chatRetry);
