@@ -1,0 +1,25 @@
+// Servidor de teste descartável: PGlite + app real + 2 utilizadores com contacto e conversa.
+import { PGlite } from '/home/claude/Rede-secreta-main/Rede secreta/server/node_modules/@electric-sql/pglite/dist/index.js';
+import { PGLiteSocketServer } from '/home/claude/Rede-secreta-main/Rede secreta/server/node_modules/@electric-sql/pglite-socket/dist/index.js';
+const db = new PGlite();
+const pg = new PGLiteSocketServer({ db, host: '127.0.0.1', port: 0, maxConnections: 10 });
+await pg.start();
+const [, port] = pg.getServerConn().split(':');
+process.env.DATABASE_URL = `postgres://postgres:postgres@127.0.0.1:${port}/bastiao_test`;
+const root = '/home/claude/Rede-secreta-main/Rede secreta/server/';
+const h = await import(root + 'tests/helpers.js');
+await h.setup();
+h.ctx.server.close();
+const { default: app } = await import(root + 'src/app.js');
+const { attachWs } = await import(root + 'src/ws/hub.js');
+h.ctx.server = app.listen(3000);
+attachWs(h.ctx.server);
+h.ctx.base = 'http://localhost:3000';
+const ana = await h.approvedMember('ana_e2e');
+const bruno = await h.approvedMember('bruno_e2e');
+const brunoId = (await h.query("SELECT id FROM users WHERE username='bruno_e2e'")).rows[0].id;
+const inv = (await ana.call('POST', '/api/contacts/invites', {})).body;
+await bruno.call('POST', '/api/contacts/invites/accept', { code: inv.code });
+const chat = (await ana.call('POST', '/api/chats', { user_id: brunoId })).body;
+console.log('READY ' + JSON.stringify({ base: h.ctx.base, pass: h.PASS, chatId: chat.id }));
+setInterval(() => {}, 1 << 30);
