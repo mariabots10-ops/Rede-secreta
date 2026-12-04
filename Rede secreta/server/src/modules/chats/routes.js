@@ -33,6 +33,14 @@ const encryptedPayload = z.object({
   return count > 0 && count <= 20;
 }, 'Número inválido de envelopes E2EE');
 
+const plainAttachmentMetadata = z.object({
+  id: uuid,
+  name: z.string().trim().min(1).max(180),
+  type: z.string().trim().min(1).max(255),
+  size: z.number().int().positive().max(10 * 1024 * 1024),
+  encrypted: z.literal(false),
+}).strict();
+
 // Só os dois participantes acedem à conversa; qualquer outro (incluindo administração) recebe 404.
 async function membership(chatId, userId) {
   const { rows: [m] } = await query(
@@ -58,6 +66,7 @@ const SELECT = `SELECT m.id, m.seq, m.chat_id, m.author_id, m.client_id, p.displ
     CASE WHEN m.deleted_at IS NULL THEN m.body END AS body,
     CASE WHEN m.deleted_at IS NULL THEN m.encrypted_payload END AS encrypted_payload,
     m.attachment_ids,
+    m.attachment_metadata,
     COALESCE((SELECT jsonb_agg(jsonb_build_object('id', a.id, 'replayable', a.playback_enabled,
               'first_played_at', a.first_played_at, 'expires_at', a.expires_at))
                 FROM private_attachments a
@@ -71,7 +80,8 @@ const SELECT = `SELECT m.id, m.seq, m.chat_id, m.author_id, m.client_id, p.displ
 const serialize = (x) => ({
   id: x.id, seq: Number(x.seq), chat_id: x.chat_id, author: { id: x.author_id, display_name: x.display_name, avatar_emoji: x.avatar_emoji },
   client_id: x.client_id, body: x.body, deleted: x.deleted, created_at: x.created_at, edited_at: x.edited_at,
-  encrypted: Boolean(x.encrypted_payload), encrypted_payload: x.encrypted_payload, attachment_ids: x.attachment_ids ?? [], attachment_states: x.attachment_states ?? [],
+  encrypted: Boolean(x.encrypted_payload), encrypted_payload: x.encrypted_payload, attachment_ids: x.attachment_ids ?? [],
+  attachment_metadata: x.attachment_metadata ?? [], attachment_states: x.attachment_states ?? [],
   status: x.read_at ? 'read' : x.delivered_at ? 'delivered' : 'sent',
   links: x.body ? extractLinks(x.body) : [],
   reply_to: x.r_id ? { id: x.r_id, author: x.r_author, snippet: x.r_snippet } : null,
@@ -260,34 +270,40 @@ r.put('/:chatId/attachments/:uploadId', express.raw({
   if (!(await peerActive(peer_id)) || (await blockedEither(req.user.id, peer_id))) {
     throw new HttpError(403, 'Não foi possível enviar o anexo');
   }
-  const { rows: [chat] } = await query(
-    'SELECT e2ee_enabled_at IS NOT NULL AS enabled FROM private_chats WHERE id = $1',
-    [chatId],
-  );
-  if (!chat.enabled) throw new HttpError(409, 'Ative E2EE antes de enviar anexos');
-  if (!Buffer.isBuffer(req.body) || req.body.length < 17 || req.body.length > 10 * 1024 * 1024 + 16) {
+  const encryptedHeader = req.get('x-attachment-encrypted');
+  const encrypted = encryptedHeader == null || encryptedHeader === 'true';
+  if (encryptedHeader != null && !['true', 'false'].includes(encryptedHeader)) {
+    throw new HttpError(400, 'Indicador de cifra do anexo inválido');
+  }
+  if (!Buffer.isBuffer(req.body)) {
+    throw new HttpError(400, 'O conteúdo do anexo é inválido');
+  }
+  if (encrypted && (req.body.length < 17 || req.body.length > 10 * 1024 * 1024 + 16)) {
     throw new HttpError(400, 'O anexo cifrado deve ter entre 17 bytes e 10 MiB + 16 bytes');
+  }
+  if (!encrypted && (req.body.length < 1 || req.body.length > 10 * 1024 * 1024)) {
+    throw new HttpError(400, 'O anexo em claro deve ter entre 1 byte e 10 MiB');
   }
   const id = randomUUID();
   const playbackMode = req.get('x-attachment-playback') ?? 'once';
   if (!['once', 'replayable'].includes(playbackMode)) throw new HttpError(400, 'Modo de reprodução do anexo inválido');
   const playbackEnabled = playbackMode === 'replayable';
   const inserted = await query(
-    `INSERT INTO private_attachments(id, chat_id, author_id, upload_id, ciphertext, ciphertext_size, playback_enabled)
-     VALUES($1,$2,$3,$4,$5,$6,$7)
+    `INSERT INTO private_attachments(id, chat_id, author_id, upload_id, ciphertext, ciphertext_size, playback_enabled, encrypted)
+     VALUES($1,$2,$3,$4,$5,$6,$7,$8)
      ON CONFLICT (chat_id, author_id, upload_id) DO NOTHING RETURNING id`,
-    [id, chatId, req.user.id, uploadId, req.body, req.body.length, playbackEnabled],
+    [id, chatId, req.user.id, uploadId, req.body, req.body.length, playbackEnabled, encrypted],
   );
   if (inserted.rowCount) return res.status(201).json({ id, size: req.body.length, expires_in_seconds: 86400 });
   const { rows: [existing] } = await query(
-    `SELECT id, ciphertext, expires_at > now() AS active,
+    `SELECT id, ciphertext, encrypted, expires_at > now() AS active,
             GREATEST(0, floor(extract(epoch FROM (expires_at - now()))))::int AS expires_in_seconds
        FROM private_attachments
       WHERE chat_id = $1 AND author_id = $2 AND upload_id = $3`,
     [chatId, req.user.id, uploadId],
   );
-  if (!existing || !existing.active || !Buffer.from(existing.ciphertext).equals(req.body)) {
-    throw new HttpError(409, 'O identificador do upload já foi usado com conteúdo diferente ou expirado');
+  if (!existing || !existing.active || existing.encrypted !== encrypted || !Buffer.from(existing.ciphertext).equals(req.body)) {
+    throw new HttpError(409, 'O identificador do upload já foi usado com conteúdo ou modo diferente ou expirado');
   }
   res.json({ id: existing.id, size: req.body.length, expires_in_seconds: existing.expires_in_seconds });
 });
@@ -323,7 +339,7 @@ r.get('/:chatId/attachments/:attachmentId', async (req, res) => {
   res.set({
     'Cache-Control': 'no-store, private',
     'Content-Type': 'application/octet-stream',
-    'Content-Disposition': `attachment; filename="encrypted-${attachmentId}.bin"`,
+    'Content-Disposition': `attachment; filename="${attachmentId}.bin"`,
     'X-Content-Type-Options': 'nosniff',
   });
   res.send(attachment.ciphertext);
@@ -406,24 +422,36 @@ r.post('/:chatId/messages', async (req, res) => {
     body: Body.optional(),
     encrypted_payload: encryptedPayload.optional(),
     attachment_ids: z.array(uuid).max(5).default([]),
+    attachment_metadata: z.array(plainAttachmentMetadata).max(5).default([]),
     reply_to: uuid.optional(),
-  }).strict().refine((value) => Boolean(value.body) !== Boolean(value.encrypted_payload), {
-    message: 'A mensagem deve conter texto legado ou conteúdo E2EE, mas não ambos',
-  }).parse(req.body ?? {});
+  }).strict().refine((value) => value.encrypted_payload ? !value.body : true, {
+    message: 'A mensagem E2EE não pode conter texto em claro',
+  }).refine((value) => {
+    if (value.encrypted_payload) return value.attachment_metadata.length === 0;
+    return Boolean(value.body) || value.attachment_ids.length > 0;
+  }, 'Uma mensagem deve conter texto ou pelo menos um anexo').parse(req.body ?? {});
   const dup = await query('SELECT id FROM private_messages WHERE author_id = $1 AND client_id = $2', [req.user.id, b.client_id]);
   if (dup.rowCount) return res.json({ message: await getOne(dup.rows[0].id, req.user.id), duplicate: true });
   if (!(await peerActive(peer_id)) || (await blockedEither(req.user.id, peer_id))) throw new HttpError(403, 'Não foi possível enviar a mensagem');
   const { rows: [chat] } = await query('SELECT e2ee_enabled_at IS NOT NULL AS enabled FROM private_chats WHERE id = $1', [chatId]);
-  if (chat.enabled !== Boolean(b.encrypted_payload)) {
-    throw new HttpError(409, chat.enabled
-      ? 'Esta conversa exige mensagens E2EE; o envio sem cifragem foi recusado'
-      : 'Ative E2EE na conversa antes de enviar uma mensagem cifrada');
+  if (b.encrypted_payload && !chat.enabled) {
+    throw new HttpError(409, 'Ative E2EE na conversa antes de enviar uma mensagem cifrada');
   }
-  if (b.attachment_ids.length && !b.encrypted_payload) {
-    throw new HttpError(400, 'Os anexos só podem ser enviados em conversas E2EE');
+  if (!b.encrypted_payload && chat.enabled && b.body && !b.attachment_ids.length) {
+    throw new HttpError(409, 'Esta conversa exige mensagens E2EE; o envio sem cifragem foi recusado');
   }
   if (new Set(b.attachment_ids).size !== b.attachment_ids.length) {
     throw new HttpError(400, 'O mesmo anexo não pode ser associado mais de uma vez');
+  }
+  if (!b.encrypted_payload && b.attachment_ids.length) {
+    if (b.attachment_metadata.length !== b.attachment_ids.length) {
+      throw new HttpError(400, 'Os metadados não correspondem aos anexos enviados');
+    }
+    const metadataIds = b.attachment_metadata.map((item) => item.id);
+    if (new Set(metadataIds).size !== metadataIds.length
+      || metadataIds.some((id) => !b.attachment_ids.includes(id))) {
+      throw new HttpError(400, 'Os identificadores dos anexos em claro são inválidos');
+    }
   }
   const storedPayload = b.encrypted_payload ?? null;
   const repeatedValue = b.body ?? JSON.stringify(storedPayload);
@@ -472,6 +500,24 @@ r.post('/:chatId/messages', async (req, res) => {
       }
     }
   }
+  if (!b.encrypted_payload && b.attachment_ids.length) {
+    const { rows: attachments } = await query(
+      `SELECT id, ciphertext_size
+         FROM private_attachments
+        WHERE id = ANY($1::uuid[]) AND chat_id = $2 AND author_id = $3
+          AND message_id IS NULL AND encrypted = false AND expires_at > now()`,
+      [b.attachment_ids, chatId, req.user.id],
+    );
+    if (attachments.length !== b.attachment_ids.length) {
+      throw new HttpError(409, 'Um anexo em claro não pertence a esta conversa ou já foi associado');
+    }
+    for (const metadata of b.attachment_metadata) {
+      const attachment = attachments.find((item) => item.id === metadata.id);
+      if (!attachment || attachment.ciphertext_size !== metadata.size) {
+        throw new HttpError(400, 'O tamanho declarado do anexo em claro não corresponde ao ficheiro enviado');
+      }
+    }
+  }
   if (b.reply_to && !(await query(
     `SELECT 1 FROM private_messages message
       WHERE message.id = $1 AND message.chat_id = $2
@@ -480,12 +526,12 @@ r.post('/:chatId/messages', async (req, res) => {
   )).rowCount) throw new HttpError(400, 'Mensagem de resposta inexistente');
   const insertedId = await tx(async (c) => {
     const ins = await c.query(
-      `INSERT INTO private_messages(chat_id, author_id, client_id, body, encrypted_payload, attachment_ids, reply_to)
-       VALUES($1,$2,$3,$4,$5,$6,$7)
+      `INSERT INTO private_messages(chat_id, author_id, client_id, body, encrypted_payload, attachment_ids, attachment_metadata, reply_to)
+       VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8)
        ON CONFLICT (author_id, client_id) DO NOTHING RETURNING id`,
       [
         chatId, req.user.id, b.client_id, b.body ?? null, storedPayload,
-        b.attachment_ids, b.reply_to ?? null,
+        b.attachment_ids, JSON.stringify(b.attachment_metadata), b.reply_to ?? null,
       ],
     );
     if (!ins.rowCount) return null;
