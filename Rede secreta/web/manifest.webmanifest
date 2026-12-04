@@ -1,0 +1,23 @@
+{
+  "name": "Classifield Network",
+  "short_name": "Classifield",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#10120f",
+  "theme_color": "#10120f",
+  "description": "Classifield Network — comunidade privada de comunicação",
+  "icons": [
+    {
+      "src": "/logo-mark-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo-mark-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

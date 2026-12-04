@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#171d17">
+    <meta name="description" content="Classifield Network — comunidade privada de comunicação.">
+    <title>Classifield Network — O Anonimato</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="/logo-mark-192.png">
+    <link rel="apple-touch-icon" href="/logo-mark-192.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="stylesheet" href="/interface-rebuilt.css?v=20261202-auto-e2ee">
+    <script src="/theme-init.js"></script>
+  </head>
+  <body>
+    <div class="page-glow page-glow-one"></div>
+    <div class="page-glow page-glow-two"></div>
+
+    <main id="auth-view" class="auth-layout">
+      <section class="brand-story" aria-label="Sobre a Classifield Network">
+        <a class="brand brand-primary" href="/" aria-label="Classifield Network, início">
+          <img src="/logo.png" alt="Classifield Network">
+        </a>
+
+        <div class="story-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> UM ESPAÇO DE CONFIANÇA</div>
+          <h1>Onde a comunidade<br>se mantém <em>unida.</em></h1>
+          <p>Comunicação secreta, relações de confiança e um espaço pensado para quem serve.</p>
+        </div>
+
+        <div class="story-footer">
+          <span class="secure-mark" aria-hidden="true">✦</span>
+          <span>Acesso protegido por criptografia e verificação de identidade.</span>
+        </div>
+      </section>
+
+      <section class="auth-side">
+        <button id="theme-toggle-auth" class="theme-toggle auth-theme-toggle" type="button" aria-label="Alternar tema" title="Alternar tema claro e escuro">◐</button>
+        <div class="mobile-brand">
+          <img src="/logo.png" alt="Classifield Network — O Anonimato">
+          <span class="brand-copy"><span class="brand-word">CLASSIFIELD NETWORK</span><span class="brand-tagline">O ANONIMATO</span></span>
+        </div>
+
+        <div class="auth-card">
+          <div class="auth-heading">
+            <div class="eyebrow">ACESSO PRIVADO</div>
+            <h2 id="auth-title">Entre na sua conta</h2>
+            <p id="auth-description">Aceda à comunidade secreta.</p>
+          </div>
+
+          <div class="auth-tabs" role="tablist" aria-label="Acesso à conta">
+            <button id="auth-mode-login" class="auth-tab active" type="button" role="tab" aria-selected="true">Entrar</button>
+            <button id="auth-mode-register" class="auth-tab" type="button" role="tab" aria-selected="false">Tenho um convite</button>
+          </div>
+
+          <label id="register-kind-wrap" class="field hidden"><span>Tipo de convite</span><select id="register-kind"><option value="MEMBER">Membro oficial — candidatura</option><option value="CONTACT">Contacto privado</option></select></label>
+
+          <form id="login-form" class="form-stack">
+            <label class="field">
+              <span>Nome de utilizador</span>
+              <input id="login-username" name="username" type="text" autocomplete="username" placeholder="O seu utilizador" required>
+            </label>
+            <label class="field">
+              <span>Palavra-passe</span>
+              <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="A sua palavra-passe" required>
+            </label>
+            <label id="login-totp-field" class="field hidden">
+              <span>Código de autenticação</span>
+              <input id="login-totp" name="totp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="Código de 6 dígitos">
+              <small>Introduza o código atual da sua aplicação autenticadora.</small>
+            </label>
+            <div id="login-error" class="form-error" role="alert" aria-live="polite"></div>
+            <button class="button button-primary button-wide" type="submit">
+              <span>INICIAR SESSÃO SECRETA</span><span aria-hidden="true">→</span>
+            </button>
+          </form>
+          <div class="auth-recovery-link"><button id="forgot-password-open" class="text-button" type="button">Esqueci a minha senha</button></div>
+
+          <form id="forgot-password-form" class="form-stack hidden">
+            <div class="form-intro">Enviaremos uma ligação de recuperação se o endereço estiver confirmado numa conta.</div>
+            <label class="field"><span>Email confirmado</span><input id="forgot-password-email" type="email" autocomplete="email" maxlength="254" required></label>
+            <div id="forgot-password-error" class="form-error" role="alert"></div>
+            <div id="forgot-password-success" class="form-success hidden" role="status"></div>
+            <button class="button button-primary button-wide" type="submit"><span>Enviar ligação</span><span aria-hidden="true">→</span></button>
+            <button id="forgot-password-back" class="text-button" type="button">Voltar ao início de sessão</button>
+          </form>
+
+          <form id="password-reset-form" class="form-stack hidden">
+            <div class="form-intro">Escolha uma senha nova com pelo menos 12 caracteres.</div>
+            <label class="field"><span>Nova senha Secreta</span><input id="password-reset-new" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+            <label class="field"><span>Confirmar nova senha secreta</span><input id="password-reset-confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+            <div id="password-reset-error" class="form-error" role="alert"></div>
+            <div id="password-reset-success" class="form-success hidden" role="status"></div>
+            <button class="button button-primary button-wide" type="submit"><span>Alterar senha secreta</span><span aria-hidden="true">→</span></button>
+            <button id="password-reset-back" class="text-button" type="button">Voltar ao início de sessão</button>
+          </form>
+
+          <form id="email-verification-form" class="form-stack hidden">
+            <div class="form-intro">Confirme o endereço de email para ativar a recuperação de senha segura.</div>
+            <div id="email-verification-error" class="form-error" role="alert"></div>
+            <div id="email-verification-success" class="form-success hidden" role="status"></div>
+            <button class="button button-primary button-wide" type="submit"><span>Confirmar email</span><span aria-hidden="true">→</span></button>
+          </form>
+
+          <form id="register-form" class="form-stack hidden">
+            <div class="form-intro">Preencha os seus dados. A candidatura será analisada antes de ativar o acesso.</div>
+            <label class="field"><span>Código do convite</span><input id="register-invite" type="text" autocomplete="off" required></label>
+            <div class="field-pair">
+              <label class="field"><span>Nome de utilizador</span><input id="register-username" type="text" autocomplete="username" minlength="3" maxlength="32" required></label>
+              <label class="field"><span>Nome visível</span><input id="register-display-name" type="text" maxlength="60" required></label>
+              <label class="field"><span>Emoji da conta</span><select id="register-avatar-emoji" required>
+                <option value="" selected disabled>Escolha um emoji</option><option>👽</option><option>💀</option><option>🦅</option><option>🤡</option><option>☠️</option><option>😈</option><option>🤖</option><option>👹</option><option>👺</option><option>👻</option><option>🤓</option><option>👾</option>
+              </select></label>
+              <label class="field"><span>Email <small class="field-hint">para confirmar e recuperar a conta</small></span><input id="register-email" type="email" autocomplete="email" maxlength="254" required></label>
+            </div>
+            <label class="field"><span>Palavra-passe <small class="field-hint">mínimo 12 caracteres</small></span><input id="register-password" type="password" autocomplete="new-password" minlength="12" required></label>
+            <label class="field"><span>Nome completo</span><input id="register-full-name" type="text" maxlength="120" required></label>
+            <label class="field"><span>Telefone (Com indicador do seu país)</span><input id="register-phone" type="tel" placeholder="+244 9XX XXX XXX" required></label>
+            <div class="field-pair">
+              <label class="field"><span>Seu Ramo</span><input id="register-branch" type="text" required></label>
+              <label class="field"><span>Sua Região militar</span><input id="register-region" type="text" required></label>
+            </div>
+            <div class="field-pair">
+              <label class="field"><span>Sua Categoria</span><input id="register-grade" type="text" required></label>
+              <label class="field"><span>Seu Posto</span><input id="register-rank" type="text" required></label>
+            </div>
+            <label class="check-field"><input id="register-eligibility" type="checkbox" required><span>Confirmo que cumpro os critérios de elegibilidade.</span></label>
+            <div id="register-error" class="form-error" role="alert" aria-live="polite"></div>
+            <div id="register-status" class="form-success hidden" role="status" aria-live="polite"></div>
+            <button class="button button-primary button-wide" type="submit"><span>Enviar candidatura</span><span aria-hidden="true">→</span></button>
+          </form>
+
+          <form id="contact-register-form" class="form-stack hidden">
+            <div class="form-intro">Crie uma conta privada com o código secreto. Não é uma candidatura de membro e não dá acesso à comunidade.</div>
+            <label class="field"><span>Código do convite</span><input id="contact-register-invite" type="text" autocomplete="off" required></label>
+            <div class="field-pair">
+              <label class="field"><span>Nome de utilizador</span><input id="contact-register-username" type="text" autocomplete="username" minlength="3" maxlength="32" required></label>
+              <label class="field"><span>Nome visível</span><input id="contact-register-display-name" type="text" maxlength="60" required></label>
+              <label class="field"><span>Emoji da conta</span><select id="contact-register-avatar-emoji">
+                <option>👽</option><option>💀</option><option>🦅</option><option>🤡</option><option>☠️</option><option>😈</option><option>🤖</option><option>👹</option><option>👺</option><option>👻</option><option>🤓</option><option>👾</option>
+              </select></label>
+            </div>
+            <label class="field"><span>Palavra-passe <small class="field-hint">mínimo 12 caracteres</small></span><input id="contact-register-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+            <div id="contact-register-error" class="form-error" role="alert" aria-live="polite"></div>
+            <div id="contact-register-status" class="form-success hidden" role="status" aria-live="polite"></div>
+            <button class="button button-primary button-wide" type="submit"><span>Criar conta privada</span><span aria-hidden="true">→</span></button>
+          </form>
+
+          <div id="auth-global-error" class="form-error" role="alert" aria-live="polite"></div>
+          <div class="auth-assurance"><span aria-hidden="true">▣</span> Sua Ligação está encriptada e a Criptografia está ativa 🔐</div>
+        </div>
+        <footer class="auth-copyright">© <span id="current-year"></span> Classifield Network. Comunidade secreta.</footer>
+      </section>
+    </main>
+
+    <main id="workspace-view" class="workspace hidden">
+      <header class="app-header">
+        <div class="app-header-main">
+          <a class="brand sidebar-brand" href="#" data-view-link="community" aria-label="Classifield Network, comunidade">
+            <img src="/logo.png" alt="Classifield Network — O Anonimato">
+          </a>
+          <div class="app-header-identity">
+            <div id="user-avatar" class="avatar">B</div>
+            <div class="user-meta"><strong id="sidebar-name">Membro</strong><span id="sidebar-role">Membro ativo</span></div>
+            <span class="sidebar-status"><span class="status-pulse"></span> Espaço protegido</span>
+          </div>
+        </div>
+        <nav class="side-nav" aria-label="Navegação principal">
+          <button class="side-link active" data-tab="community" type="button"><span class="nav-icon">◈</span> Comunidade</button>
+          <button class="side-link" data-tab="members" type="button"><span class="nav-icon">◎</span> Membros</button>
+          <button class="side-link" data-tab="contacts" type="button"><span class="nav-icon">◇</span> Contactos</button>
+          <button class="side-link" data-tab="chats" type="button"><span class="nav-icon">▤</span> Conversas</button>
+          <button class="side-link" data-tab="profile" type="button"><span class="nav-icon">◇</span> O meu perfil</button>
+          <button id="admin-nav" class="side-link hidden" data-tab="admin" type="button"><span class="nav-icon">▤</span> Administração</button>
+          <button id="mobile-logout-button" class="side-link mobile-logout" type="button"><span class="nav-icon">⏻</span> Terminar sessão</button>
+        </nav>
+        <div class="workspace-topbar">
+          <div class="breadcrumbs"><span>ESPAÇO PRIVADO</span><span class="crumb-separator">/</span><strong id="page-title">Comunidade</strong></div>
+          <div class="topbar-right"><span class="secure-label"><span>●</span> Sessão protegida</span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Alternar tema" title="Alternar tema claro e escuro">◐</button><button id="notifications-button" class="notification-toggle" type="button" aria-expanded="false" aria-controls="notifications-panel">Notificações<span id="notifications-count" class="notification-count hidden">0</span></button><div id="topbar-avatar" class="avatar avatar-small hidden"></div><button id="logout-button" class="logout-button" type="button"><span aria-hidden="true">⏻</span><span class="logout-label">Terminar sessão</span></button></div>
+          <section id="notifications-panel" class="notifications-panel hidden" aria-label="Notificações">
+            <div class="notifications-heading"><strong>Notificações</strong><button id="notifications-refresh" class="text-button" type="button">Atualizar</button></div>
+            <div id="notifications-list" class="notifications-list" aria-live="polite"><p class="notification-empty">Sem notificações.</p></div>
+            <div class="notifications-preferences" aria-label="Preferências de notificações">
+              <label><input type="checkbox" data-notification-muted="message"> Silenciar comentários e respostas</label>
+              <label><input type="checkbox" data-notification-muted="reaction"> Silenciar reações</label>
+            </div>
+          </section>
+        </div>
+      </header>
+
+      <section class="workspace-main">
+        <div id="pending-view" class="pending-screen hidden">
+          <div class="pending-mark">◷</div>
+          <div class="eyebrow">CANDIDATURA EM ANÁLISE</div>
+          <h1>Estamos a validar o seu acesso.</h1>
+          <p id="pending-message">A sua candidatura foi recebida. A comunidade ficará disponível após a aprovação da equipa secreta.</p>
+          <button id="resend-verification-button" class="button button-quiet" type="button">Reenviar confirmação de email</button>
+          <div id="pending-email-error" class="inline-alert" role="alert"></div>
+          <div id="pending-email-success" class="form-success hidden" role="status"></div>
+          <div class="pending-account-actions"><button id="pending-delete-button" class="text-button" type="button">Solicitar exclusão desta conta</button><div id="pending-delete-error" class="inline-alert" role="alert"></div><div id="pending-delete-success" class="form-success hidden" role="status"></div></div>
+        </div>
+
+        <div id="active-workspace">
+          <section class="view-panel" data-view="community">
+            <div class="page-heading">
+              <div><div class="eyebrow">O SEU ESPAÇO PRIVADO</div><h1>Comunidade</h1><p>Uma conversa próxima, segura e entre membros.</p></div>
+              <span class="page-tag"><span class="status-pulse"></span> Comunidade ativa</span>
+            </div>
+            <div class="matrix-stage" aria-hidden="true"><canvas id="matrix-rain"></canvas></div>
+            <div class="community-layout">
+              <aside class="community-context">
+                <div class="community-context-brand"><img src="/logo.png" alt="Classifield Network — O Anonimato"></div>
+                <div class="eyebrow">REDE PRIVADA</div>
+                <h2>Um espaço reservado aos membros.</h2>
+                <p>As publicações desta área são visíveis para membros ativos. Partilhe apenas o que deve pertencer à comunidade.</p>
+                <div class="community-context-rule"><span class="status-pulse"></span> Conversa entre membros</div>
+              </aside>
+              <div class="community-feed-column">
+              <form id="community-form" class="compose-card">
+                <div id="compose-avatar" class="avatar">B</div>
+                <div class="compose-body"><label for="community-message" class="sr-only">Escreva para a comunidade</label><textarea id="community-message" maxlength="4000" placeholder="Partilhe uma atualização com a comunidade…" required></textarea>
+                  <div class="compose-footer"><span class="compose-note">As suas mensagens são visíveis para membros ativos.</span><button class="button button-primary" type="submit">Publicar <span aria-hidden="true">↗</span></button></div>
+                </div>
+              </form>
+              <div id="community-error" class="inline-alert" role="alert"></div>
+              <div id="community-list" class="feed-list" aria-live="polite"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="view-panel hidden" data-view="members">
+            <div class="page-heading"><div><div class="eyebrow">A REDE</div><h1>Membros</h1><p>Encontre os membros ativos da comunidade.</p></div></div>
+            <div class="members-directory">
+              <div class="search-wrap"><span aria-hidden="true">⌕</span><input id="members-search" type="search" placeholder="Pesquisar por nome…" autocomplete="off" aria-label="Pesquisar membros"></div>
+              <div id="members-error" class="inline-alert" role="alert"></div>
+              <div id="members-list" class="member-grid" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <section class="view-panel hidden" data-view="contacts">
+            <div class="page-heading"><div><div class="eyebrow">RELAÇÕES DIRETAS</div><h1>Contactos privados</h1><p>Só aparecem aqui os contactos ligados diretamente à sua conta.</p></div></div>
+            <div class="contacts-layout">
+              <div class="contacts-actions-column">
+              <section class="panel-card invite-panel">
+                <div class="section-title invite-section-heading"><div><div class="eyebrow">CONVIDAR ALGUÉM</div><h2>Criar convite privado</h2><p>O código é de utilização única e expira após 72 horas.</p></div></div>
+                <button id="contact-invite-create" class="button button-primary" type="button">Gerar código <span aria-hidden="true">＋</span></button>
+                <div id="contact-invite-created" class="invite-created hidden" role="status" aria-live="polite">
+                  <div class="invite-created-copy"><div class="eyebrow">CÓDIGO · COPIE E PARTILHE</div><code id="contact-invite-code"></code></div>
+                  <div class="invite-created-actions">
+                    <button id="contact-invite-copy" class="button button-quiet" type="button">Copiar código</button>
+                    <button id="contact-invite-link-copy" class="button button-quiet" type="button">Copiar link</button>
+                    <button id="contact-invite-share" class="button button-quiet" type="button">Partilhar</button>
+                  </div>
+                </div>
+                <div id="contact-invite-error" class="inline-alert" role="alert"></div>
+              </section>
+              <form id="contact-accept-form" class="panel-card invite-panel">
+                <div class="section-title invite-section-heading"><div><div class="eyebrow">ACEITAR CONVITE</div><h2>Tem um código?</h2><p>Insira o código enviado por um contacto.</p></div></div>
+                <label class="field"><span>Código do convite</span><input id="contact-accept-code" type="text" minlength="8" maxlength="40" required></label>
+                <div id="contact-accept-error" class="inline-alert" role="alert"></div>
+                <div id="contact-accept-success" class="form-success hidden" role="status"></div>
+                <div class="form-actions"><button class="button button-primary" type="submit">Aceitar convite</button><button id="contact-reject-button" class="button button-quiet" type="button">Rejeitar convite</button></div>
+              </form>
+              </div>
+              <section class="panel-card invite-panel contacts-directory-panel">
+                <div class="section-title invite-section-heading"><div><div class="eyebrow">A SUA REDE</div><h2>Contactos diretos</h2><p>Convites não dão acesso aos contactos de outras pessoas.</p></div><button id="contact-refresh" class="button button-quiet" type="button">Atualizar</button></div>
+                <div id="contacts-error" class="inline-alert" role="alert"></div>
+                <div id="contacts-list" class="member-grid" aria-live="polite"></div>
+                <div class="invite-table-heading"><h3>Convites enviados</h3></div>
+                <div id="contact-invitations-list" class="invite-list" aria-live="polite"></div>
+              </section>
+            </div>
+          </section>
+
+          <section class="view-panel hidden" data-view="chats">
+            <div class="page-heading"><div><div class="eyebrow">MENSAGENS DIRETAS</div><h1>Conversas</h1><p>Mensagens privadas apenas entre contactos diretos aceites.</p></div></div>
+            <div class="chat-workspace">
+              <div id="chat-error" class="inline-alert" role="alert"></div>
+              <section class="chat-directory" aria-label="Conversas e segurança">
+                <div class="chat-directory-heading"><div class="eyebrow">MENSAGENS DIRETAS</div><h2>Conversas</h2><p>Privadas entre contactos aceites.</p></div>
+                <section id="chat-e2ee-panel" class="chat-e2ee-panel hidden" aria-live="polite">
+                  <details id="chat-e2ee-advanced" class="chat-e2ee-advanced"><summary>Segurança avançada</summary><div class="chat-e2ee-advanced-body">
+                  <div class="chat-e2ee-copy"><strong>Criptografia ponta a ponta</strong><span id="chat-e2ee-status">A preparar a segurança deste dispositivo…</span></div>
+                  <button id="chat-e2ee-enable" class="button button-quiet" type="button">Tentar preparar novamente</button>
+                  <button id="chat-e2ee-devices-open" class="button button-quiet" type="button">Gerir dispositivos</button>
+                  <label id="chat-recovery-wrap" class="field hidden"><span>Chave de recuperação</span><input id="chat-recovery-key" type="password" autocomplete="off" spellcheck="false" maxlength="64" placeholder="Cole a chave de recuperação"></label>
+                  <div id="chat-reauth-wrap" class="field hidden"><label class="field"><span>Senha da conta (para reautorizar este dispositivo)</span><input id="chat-reauth-password" type="password" autocomplete="current-password" maxlength="200" placeholder="Introduza a sua senha"></label><button id="chat-reauth-submit" class="button" type="button">Reautorizar este dispositivo</button></div>
+                  <div id="chat-recovery-upgrade" class="field hidden"><span>Opcional: reforçar a recuperação com uma chave própria que só você conhece. Sem isto, a recuperação usa a sua senha e funciona sozinha.</span><input id="chat-upgrade-password" type="password" autocomplete="current-password" maxlength="200" placeholder="Introduza a sua senha"><button id="chat-upgrade-submit" class="button button-quiet" type="button">Gerar chave própria (opcional)</button></div>
+                  <div id="chat-recovery-created" class="chat-recovery-created hidden">
+                  <label class="field"><span>Guarde esta chave de recuperação fora deste dispositivo</span><input id="chat-recovery-created-key" type="text" readonly></label>
+                  <button id="chat-recovery-copy" class="button button-quiet" type="button">Copiar chave</button>
+                  <label class="field"><span>Para confirmar, cole aqui a chave que guardou</span><input id="chat-recovery-confirm" type="text" autocomplete="off" spellcheck="false" maxlength="64"></label>
+                  <button id="chat-recovery-confirm-submit" class="button" type="button">Já guardei a chave</button>
+                </div>
+                  <div id="chat-e2ee-devices" class="chat-e2ee-devices hidden" aria-live="polite"></div>
+                  <div id="chat-e2ee-error" class="inline-alert" role="alert"></div>
+                  </div></details>
+                </section>
+              </section>
+              <div class="chat-layout">
+                <aside class="chat-sidebar panel-card" aria-label="Lista de conversas">
+                  <label class="sr-only" for="chat-search">Pesquisar conversas</label>
+                  <input id="chat-search" type="search" placeholder="Pesquisar conversas…" autocomplete="off">
+                  <div id="chat-list" class="chat-list" aria-live="polite"></div>
+                </aside>
+                <section class="chat-conversation panel-card" aria-label="Conversa selecionada">
+                  <header id="chat-peer-header" class="chat-peer-header hidden"></header>
+                  <div id="chat-empty" class="empty-state">Escolha uma conversa ou inicie uma a partir dos seus contactos.</div>
+                  <div id="chat-messages" class="chat-messages hidden" aria-live="polite"></div>
+                  <form id="chat-compose-form" class="chat-compose hidden">
+                    <div id="chat-reply-preview" class="chat-reply-preview hidden"></div>
+                    <label class="sr-only" for="chat-message-input">Escreva uma mensagem privada</label>
+                    <textarea id="chat-message-input" maxlength="4000" rows="2" placeholder="Escreva uma mensagem…"></textarea>
+                    <input id="chat-attachment-input" class="hidden" type="file" multiple accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain,audio/webm,audio/ogg,audio/mp4,audio/mpeg,audio/wav,.doc,.docx,.odt,.xls,.xlsx,.ppt,.pptx">
+                    <div id="chat-attachment-list" class="chat-attachment-list" aria-live="polite"></div>
+                    <div id="chat-audio-controls" class="chat-audio-controls hidden" aria-live="polite"><span id="chat-audio-status"></span><audio id="chat-audio-preview" controls playsinline preload="metadata" class="hidden"></audio><button id="chat-audio-stop" class="button button-quiet hidden" type="button">Parar gravação</button><button id="chat-audio-cancel" class="button button-quiet hidden" type="button">Cancelar áudio</button></div>
+                    <div class="chat-compose-footer"><span id="chat-compose-security"></span><div class="chat-compose-actions"><button id="chat-audio-button" class="button button-quiet" type="button" aria-label="Gravar mensagem de áudio" title="Gravar mensagem de áudio" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3Z"></path><path d="M19 11a7 7 0 0 1-14 0M12 18v4m-4 0h8"></path></svg><span>Gravar áudio</span></button><button id="chat-attachment-button" class="button button-quiet" type="button" disabled>Anexar</button><button class="button button-primary" type="submit">Enviar <span aria-hidden="true">↗</span></button></div></div>
+                  </form>
+                </section>
+              </div>
+            </div>
+          </section>
+
+          <section class="view-panel hidden" data-view="profile">
+            <div class="page-heading"><div><div class="eyebrow">A SUA IDENTIDADE</div><h1>O meu perfil</h1><p>Gerencie as informações visíveis à comunidade.</p></div></div>
+            <div class="profile-layout">
+              <div class="profile-primary-column">
+              <form id="profile-form" class="panel-card profile-form">
+                <div class="section-title"><div class="avatar avatar-large" id="profile-avatar">B</div><div><h2>Informações públicas</h2><p>O seu telefone e credenciais nunca são exibidos.</p></div></div>
+                <label class="field"><span>Nome visível</span><input id="profile-display-name" type="text" maxlength="60" required></label>
+                <label class="field"><span>Emoji da conta</span><input id="profile-avatar-emoji" type="text" maxlength="16" autocomplete="off" required></label>
+                <label class="field"><span>Biografia</span><textarea id="profile-bio" maxlength="300" rows="4" placeholder="Conte um pouco sobre si…"></textarea></label>
+                  <label class="field"><span>Telefone</span><input id="profile-phone" type="tel" autocomplete="tel" maxlength="24" placeholder="+244 9XX XXX XXX"></label>
+                <label class="check-field"><input id="profile-show-branch" type="checkbox"><span>Mostrar o meu ramo no perfil público</span></label>
+                  <label class="check-field"><input id="profile-show-phone" type="checkbox"><span>Mostrar o meu telefone no perfil</span></label>
+                  <label class="check-field"><input id="profile-show-email" type="checkbox" disabled><span>Mostrar o meu email confirmado no perfil</span></label>
+                <div id="profile-error" class="inline-alert" role="alert"></div>
+                <div id="profile-success" class="form-success hidden" role="status"></div>
+                <div class="form-actions"><button class="button button-primary" type="submit">Guardar alterações</button></div>
+              </form>
+              </div>
+              <div class="profile-security-column">
+              <form id="profile-email-form" class="panel-card profile-form">
+                <div class="section-title"><div><div class="eyebrow">SEGURANÇA DA CONTA</div><h2>Email de recuperação</h2><p id="profile-email-status">Confirme um email para recuperar a sua senha.</p></div></div>
+                <label class="field"><span>Endereço de email</span><input id="profile-email" type="email" autocomplete="email" maxlength="254" required></label>
+                <div id="profile-email-error" class="inline-alert" role="alert"></div>
+                <div id="profile-email-success" class="form-success hidden" role="status"></div>
+                <div class="form-actions"><button class="button button-primary" type="submit">Guardar e confirmar email</button></div>
+              </form>
+              <section class="panel-card profile-form push-device-card">
+                <div class="section-title"><div><div class="eyebrow">NOTIFICAÇÕES</div><h2>Dispositivos Android</h2><p>Revogue dispositivos para deixar de receber notificações push nessa sessão.</p></div><button id="push-device-refresh" class="button button-quiet" type="button">Atualizar</button></div>
+                <div id="push-device-error" class="inline-alert" role="alert"></div>
+                <div id="push-device-list" class="push-device-list"><div class="empty-state">A carregar dispositivos…</div></div>
+              </section>
+              <form id="deletion-request-form" class="panel-card profile-form">
+                <div class="section-title"><div><div class="eyebrow">CONTROLO DA CONTA</div><h2>Solicitar exclusão</h2><p>A conta será desativada e os dados de perfil serão removidos após aprovação administrativa.</p></div></div>
+                <label class="field"><span>Motivo do pedido</span><textarea id="deletion-request-reason" maxlength="500" minlength="3" rows="3" required placeholder="Explique brevemente o pedido"></textarea></label>
+                <div id="deletion-request-error" class="inline-alert" role="alert"></div>
+                <div id="deletion-request-status" class="form-success hidden" role="status"></div>
+                <div class="form-actions"><button id="deletion-request-submit" class="button button-quiet" type="submit">Enviar pedido de exclusão</button><button id="deletion-request-cancel" class="button button-quiet hidden" type="button">Cancelar pedido pendente</button></div>
+              </form>
+              </div>
+            </div>
+          </section>
+
+          <section class="view-panel hidden" data-view="admin">
+            <div class="page-heading"><div><div class="eyebrow">GESTÃO SEGURA</div><h1>Administração</h1><p>Visão geral e atividade recente da comunidade.</p></div><span class="admin-chip">Acesso administrativo</span></div>
+            <div class="admin-dashboard">
+              <div id="admin-mfa-card" class="panel-card mfa-card hidden">
+                <div class="mfa-icon">⌑</div>
+                <div class="mfa-copy"><div class="eyebrow">PROTEJA A SUA CONTA</div><h2>Ative a confirmação de identidade</h2><p>É necessário configurar esta proteção para utilizar as ferramentas administrativas.</p></div>
+                <button id="mfa-setup-button" class="button button-primary" type="button">Configurar MFA</button>
+                <div id="mfa-setup-details" class="mfa-setup-details hidden">
+                  <p>Adicione esta chave à sua aplicação autenticadora e confirme com o código gerado.</p>
+                  <div class="secret-row"><code id="mfa-secret"></code><button id="copy-mfa-secret" class="button button-quiet" type="button">Copiar</button></div>
+                  <details><summary>Mostrar ligação de configuração</summary><code id="mfa-otpauth" class="otpauth"></code></details>
+                  <form id="mfa-enable-form" class="mfa-confirm-form"><label class="field"><span>Código de 6 dígitos</span><input id="mfa-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button class="button button-primary" type="submit">Ativar MFA</button></form>
+                  <div id="mfa-error" class="inline-alert" role="alert"></div>
+                </div>
+              </div>
+              <div id="admin-error" class="inline-alert" role="alert"></div>
+              <div id="admin-overview" class="stats-grid"></div>
+              <div class="admin-tool-columns">
+                <div class="admin-tool-primary">
+              <section class="panel-card invite-panel" aria-labelledby="applications-heading">
+                <div class="section-title invite-section-heading">
+                  <div><div class="eyebrow">ANÁLISE DE IDENTIDADE</div><h2 id="applications-heading">Candidaturas</h2><p>Revise os dados e registe uma decisão fundamentada.</p></div>
+                  <button id="refresh-applications" class="button button-quiet" type="button">Atualizar</button>
+                </div>
+                <div class="admin-filter-row"><label class="field"><span>Estado</span><select id="application-status-filter"><option value="">Todos os estados</option><option value="PENDING">Aguardando</option><option value="UNDER_REVIEW">Em análise</option><option value="NEEDS_CLARIFICATION">Aguardando esclarecimento</option><option value="APPROVED">Aprovadas</option><option value="REJECTED">Rejeitadas</option><option value="SUSPENDED">Suspensas</option></select></label></div>
+                <div id="application-error" class="inline-alert" role="alert"></div>
+                <div id="application-list" class="admin-list" aria-live="polite"></div>
+              </section>
+              <section class="panel-card invite-panel" aria-labelledby="users-heading">
+                <div class="section-title invite-section-heading">
+                  <div><div class="eyebrow">MODERAÇÃO DE ACESSO</div><h2 id="users-heading">Contas de utilizadores</h2><p>Bloqueie temporariamente ou bana uma conta; as ações ficam registadas.</p></div>
+                  <button id="refresh-users" class="button button-quiet" type="button">Atualizar</button>
+                </div>
+                <div class="admin-filter-row">
+                  <label class="field"><span>Pesquisar</span><input id="user-search" type="search" maxlength="80" placeholder="Nome ou utilizador"></label>
+                  <label class="field"><span>Estado</span><select id="user-status-filter"><option value="">Todos</option><option value="PENDING">Pendente</option><option value="ACTIVE">Ativo</option><option value="SUSPENDED">Suspenso</option></select></label>
+                </div>
+                <div id="user-admin-error" class="inline-alert" role="alert"></div>
+                <div id="admin-user-list" class="admin-list" aria-live="polite"></div>
+              </section>
+                </div>
+                <div class="admin-tool-secondary">
+              <section class="panel-card invite-panel" aria-labelledby="deletion-heading">
+                <div class="section-title invite-section-heading">
+                  <div><div class="eyebrow">PEDIDOS DE PRIVACIDADE</div><h2 id="deletion-heading">Exclusões pendentes</h2><p>A aprovação desativa a conta, remove dados pessoais do perfil e preserva o registo de auditoria.</p></div>
+                  <button id="refresh-deletion-requests" class="button button-quiet" type="button">Atualizar</button>
+                </div>
+                <div id="deletion-admin-error" class="inline-alert" role="alert"></div>
+                <div id="deletion-admin-list" class="admin-list" aria-live="polite"></div>
+              </section>
+              <section class="panel-card invite-panel" aria-labelledby="invite-heading">
+                <div class="section-title invite-section-heading">
+                  <div><div class="eyebrow">ACESSO À COMUNIDADE</div><h2 id="invite-heading">Gerir convites</h2><p>Crie códigos para novos membros e acompanhe a utilização.</p></div>
+                </div>
+                <form id="invite-form" class="invite-form">
+                  <label class="field"><span>Tipo de convite</span><select id="invite-kind"><option value="CODE">Código para partilhar</option><option value="PHONE">Convite por telefone</option></select></label>
+                  <label class="field"><span>Identificação do convidado <small class="field-hint">opcional</small></span><input id="invite-recipient" type="text" maxlength="80" placeholder="Ex.: Nome do convidado"></label>
+                  <label id="invite-phone-field" class="field hidden"><span>Telefone internacional</span><input id="invite-phone" type="tel" placeholder="+244 9XX XXX XXX"></label>
+                  <label class="field invite-expiry"><span>Validade (horas)</span><input id="invite-ttl" type="number" min="1" max="720" value="48" required></label>
+                  <label class="field invite-expiry"><span>Máximo de utilizações</span><input id="invite-max-uses" type="number" min="1" max="100" value="1" required></label>
+                  <button id="invite-submit" class="button button-primary" type="submit">Criar convite <span aria-hidden="true">＋</span></button>
+                </form>
+                <div id="invite-error" class="inline-alert" role="alert"></div>
+                <div id="invite-created" class="invite-created hidden" role="status" aria-live="polite">
+                  <div class="invite-created-copy"><div class="eyebrow">CÓDIGO GERADO · COPIE AGORA</div><p>Por segurança, o código completo só é mostrado desta vez.</p><code id="invite-created-code"></code></div>
+                  <div class="invite-created-actions">
+                    <button id="copy-invite-code" class="button button-quiet" type="button">Copiar código</button>
+                    <button id="copy-invite-link" class="button button-quiet" type="button">Copiar link</button>
+                    <button id="share-invite" class="button button-quiet" type="button">Partilhar</button>
+                    <button id="sms-invite" class="button button-quiet" type="button">Enviar SMS</button>
+                  </div>
+                </div>
+                <div class="invite-table-heading"><h3>Convites recentes</h3><button id="refresh-invites" class="button button-quiet" type="button">Atualizar</button></div>
+                <div id="invite-list" class="invite-list" aria-live="polite"><div class="empty-state">A carregar convites…</div></div>
+                <p class="invite-notice">O código completo só aparece no momento da criação. Copie-o e partilhe com o convidado; o envio automático por SMS não está configurado.</p>
+              </section>
+              <div class="panel-card audit-panel"><div class="section-title"><div><div class="eyebrow">REGISTO DE ATIVIDADE</div><h2>Auditoria recente</h2></div><span class="audit-lock">▣ Imutável</span></div><div id="audit-list" class="audit-list"></div></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="member-profile-dialog" class="member-profile-dialog" aria-labelledby="member-profile-name">
+      <section class="member-profile-card">
+        <button id="member-profile-close" class="icon-button member-profile-close" type="button" aria-label="Fechar perfil">×</button>
+        <div id="member-profile-avatar" class="avatar avatar-large"></div>
+        <h2 id="member-profile-name"></h2>
+        <p id="member-profile-username" class="member-profile-username"></p>
+        <dl class="member-profile-details">
+          <div id="member-profile-bio-row"><dt>Biografia</dt><dd id="member-profile-bio"></dd></div>
+          <div id="member-profile-branch-row"><dt>Ramo</dt><dd id="member-profile-branch"></dd></div>
+          <div id="member-profile-phone-row"><dt>Telefone</dt><dd id="member-profile-phone"></dd></div>
+          <div id="member-profile-email-row"><dt>Email</dt><dd id="member-profile-email"></dd></div>
+          <div><dt>Na comunidade desde</dt><dd id="member-profile-joined"></dd></div>
+          <div id="member-profile-presence-row"><dt>Presença</dt><dd id="member-profile-presence"></dd></div>
+          <div><dt>Identificador</dt><dd id="member-profile-id"></dd></div>
+        </dl>
+        <div id="member-profile-error" class="inline-alert" role="alert"></div>
+        <button id="member-profile-chat" class="button button-primary hidden" type="button">Conversar em privado</button>
+      </section>
+    </dialog>
+
+    <dialog id="admin-action-dialog" class="action-dialog" aria-labelledby="admin-action-title">
+      <form id="admin-action-form" class="action-dialog-card">
+        <div id="admin-action-eyebrow" class="eyebrow">CONFIRMAR AÇÃO</div>
+        <h2 id="admin-action-title">Confirmar alteração</h2>
+        <p id="admin-action-description"></p>
+        <label id="admin-action-reason-field" class="field">
+          <span id="admin-action-reason-label">Motivo</span>
+          <textarea id="admin-action-reason" maxlength="500" rows="4"></textarea>
+        </label>
+        <div id="admin-action-error" class="inline-alert" role="alert"></div>
+        <div class="action-dialog-buttons">
+          <button id="admin-action-cancel" class="button button-quiet" type="button">Cancelar</button>
+          <button id="admin-action-confirm" class="button button-primary" type="submit">Confirmar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="reauth-dialog" class="action-dialog reauth-dialog" aria-labelledby="reauth-title">
+      <form id="reauth-form" class="action-dialog-card">
+        <div class="eyebrow">PROTEÇÃO DA CONTA</div>
+        <h2 id="reauth-title">Confirme a sua identidade</h2>
+        <p>A aplicação ficou protegida porque saiu desta janela.</p>
+        <label class="field">
+          <span id="reauth-label">Código de confirmação de identidade</span>
+          <input id="reauth-code" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" required>
+        </label>
+        <div id="reauth-error" class="inline-alert" role="alert"></div>
+        <div class="action-dialog-buttons">
+          <button class="button button-primary" type="submit">Confirmar identidade</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
